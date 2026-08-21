@@ -40,7 +40,7 @@
 
 ## 8. CLI and configuration
 
-- [ ] 8.1 Implement CLI argument parsing for `--source`, `--destination`, `--rows`, `--columns`, `--thumb-width`, `--thumb-height`, and an overwrite-policy flag, with documented defaults, and verify `--help` output lists all options with their defaults
+- [x] 8.1 Implement CLI argument parsing for `--source`, `--destination`, `--rows`, `--columns`, `--thumb-width`, `--thumb-height`, and an overwrite-policy flag, with documented defaults, and verify `--help` output lists all options with their defaults
 - [ ] 8.2 Validate CLI inputs (source directory exists, rows/columns/dimensions are positive integers) and verify invalid input produces a clear error before any processing begins
 
 ## 9. Documentation and end-to-end verification
