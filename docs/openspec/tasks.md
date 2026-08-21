@@ -13,7 +13,7 @@
 ## 3. Media probing
 
 - [x] 3.1 Implement an `ffprobe`-based probe returning duration, codec name, and pixel dimensions for a given video path, and verify against a small set of sample video files with known properties
-- [ ] 3.2 Handle probe failures (corrupt/unreadable file, unknown codec) by returning a partial/unknown result rather than raising, and verify with a test using a deliberately invalid/truncated file
+- [x] 3.2 Handle probe failures (corrupt/unreadable file, unknown codec) by returning a partial/unknown result rather than raising, and verify with a test using a deliberately invalid/truncated file
 
 ## 4. Frame sampling and extraction
 
