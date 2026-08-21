@@ -74,6 +74,14 @@ A console-script entry point (`video-thumbnail-sheets` command, or `python -m vi
 
 **Why a `src/` package layout with clear module boundaries:** each spec requirement (discovery/mirroring, probing, sampling, extraction, hashing, compositing) maps to one module, so the failure-isolation requirement ("processing continues past individual file failures") is straightforward to implement as a per-file try/except in `pipeline.py` around calls into otherwise-independent modules.
 
+### Decision 6: Report progress via a simple stage-reporting callback, not a logging framework or progress-bar library
+
+**Why:** `process_video` already moves through a fixed, known sequence of stages (probing, sampling, extracting, hashing, composing, writing). Threading an optional callback parameter through it - invoked with `(video_path, stage)` at each transition - lets `cli.py` print `"<file>: <stage>"` to stdout (flushed immediately, since Windows console output can otherwise buffer and appear to lag) without changing the pipeline's return values or error handling.
+
+**Alternatives considered:**
+- **Python's `logging` module**: would work but adds configuration (handlers, formatters, log levels) this single-purpose CLI doesn't need - the pipeline already fully isolates and reports failures via `ProcessResult`/`RunSummary` (Decision from `pipeline.py`'s design), so progress output is a separate, simpler concern: just "what's happening right now."
+- **A progress-bar library (e.g. `tqdm`)**: rejected for the same reason as MoviePy in Decision 1 - an extra dependency for something a plain `print(..., flush=True)` call already covers, since the requirement is "name the file and stage," not a percentage/ETA bar. Nothing here precludes adding one later if that's wanted.
+
 ## Risks / Trade-offs
 
 - **[Risk] FFmpeg is an external, non-pip dependency the user must install separately on Windows and have on `PATH`.** → Mitigation: `cli.py` checks for `ffmpeg`/`ffprobe` availability at startup and fails fast with a clear, actionable message (including a link/pointer to an FFmpeg Windows build) rather than failing confusingly partway through a large batch run.

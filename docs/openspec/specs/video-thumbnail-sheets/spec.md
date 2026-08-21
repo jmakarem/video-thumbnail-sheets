@@ -102,6 +102,17 @@ When a specific video cannot be read, probed, or decoded, the system SHALL recor
 - **WHEN** the source tree contains 50 valid videos and 1 corrupted/unreadable video file
 - **THEN** the tool produces sheets for the 50 valid videos, reports the 1 failure clearly, and exits indicating partial success
 
+### Requirement: Live per-file progress feedback
+While processing, the system SHALL print to the console which file is currently being processed and the current processing stage, so a user watching the run can tell it's making progress rather than appearing stalled.
+
+#### Scenario: Processing multiple videos
+- **WHEN** a run proceeds through several discovered videos in turn
+- **THEN** the console output identifies the current file's name before or while it is being worked on, for each file in turn
+
+#### Scenario: Long-running stage on one file
+- **WHEN** a single file is in a slower stage (e.g. extracting sampled frames)
+- **THEN** the printed output names that stage, not just the file, so the run does not appear frozen
+
 ### Requirement: Existing output is not silently lost
 The system SHALL define and follow a consistent, documented behavior when a destination sheet file already exists (e.g., overwrite, skip, or a configurable choice), and SHALL NOT leave a run in a state where it is unclear which files were (re)written.
 

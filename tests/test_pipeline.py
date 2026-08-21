@@ -148,3 +148,99 @@ def test_summary_after_second_run_shows_skips(tmp_path):
     assert "written: 0" in text
     assert "skipped (already existed): 1" in text
     assert "failed: 0" in text
+
+
+@requires_ffmpeg
+def test_process_video_reports_stages_in_order_for_successful_run(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    video = make_test_video(source / "movie.mp4", duration=2.0, width=160, height=120)
+
+    calls = []
+    result = process_video(
+        video,
+        source,
+        dest,
+        rows=1,
+        columns=2,
+        thumb_size=(80, 60),
+        progress_callback=lambda path, stage: calls.append((path, stage)),
+    )
+
+    assert result.status == "written"
+    stages = [stage for _, stage in calls]
+    assert stages[0] == "probing"
+    assert stages[1] == "sampling"
+    assert stages[2] == "extracting frame 1/2"
+    assert stages[3] == "extracting frame 2/2"
+    assert "hashing" in stages
+    assert "composing" in stages
+    assert stages[-1] == "writing"
+    assert all(path == video for path, _ in calls)  # every call names this file
+
+
+@requires_ffmpeg
+def test_process_video_reports_skipped_stage_without_reprocessing(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    video = make_test_video(source / "movie.mp4", duration=1.0, width=160, height=120)
+
+    process_video(video, source, dest, rows=1, columns=2, thumb_size=(80, 60))
+
+    calls = []
+    result = process_video(
+        video,
+        source,
+        dest,
+        rows=1,
+        columns=2,
+        thumb_size=(80, 60),
+        progress_callback=lambda path, stage: calls.append((path, stage)),
+    )
+
+    assert result.status == "skipped"
+    assert calls == [(video, "skipped")]
+
+
+@requires_ffmpeg
+def test_run_pipeline_reports_each_file_and_stage_in_order(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    video_a = make_test_video(source / "a.mp4", duration=1.0, width=160, height=120)
+    video_b = make_test_video(source / "b.mp4", duration=1.0, width=160, height=120)
+
+    calls = []
+    run_pipeline(
+        source,
+        dest,
+        rows=1,
+        columns=1,
+        thumb_size=(80, 60),
+        progress_callback=lambda path, stage: calls.append((path, stage)),
+    )
+
+    a_calls = [c for c in calls if c[0] == video_a]
+    b_calls = [c for c in calls if c[0] == video_b]
+    assert a_calls and b_calls
+    # each file's own stages are still reported in the expected pipeline order
+    assert [s for _, s in a_calls][0] == "probing"
+    assert [s for _, s in a_calls][-1] == "writing"
+    assert [s for _, s in b_calls][0] == "probing"
+    assert [s for _, s in b_calls][-1] == "writing"
+
+
+@requires_ffmpeg
+def test_default_cli_progress_printer_writes_to_stdout(tmp_path, capsys):
+    from video_thumbnail_sheets.cli import print_progress
+
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    video = make_test_video(source / "clip.mp4", duration=1.0, width=160, height=120)
+
+    run_pipeline(
+        source, dest, rows=1, columns=1, thumb_size=(80, 60), progress_callback=print_progress
+    )
+
+    out = capsys.readouterr().out
+    assert "clip.mp4: probing" in out
+    assert "clip.mp4: writing" in out

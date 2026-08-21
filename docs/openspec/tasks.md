@@ -47,3 +47,7 @@
 
 - [x] 9.1 Write the project README covering installation (including the FFmpeg system prerequisite), usage examples, CLI options and defaults, and output naming/mirroring behavior
 - [x] 9.2 Run the tool end-to-end against a sample directory tree with several real video files and verify the output tree mirrors the source structure with correctly named, correctly composed sheets
+
+## 10. Progress feedback
+
+- [x] 10.1 Add a stage-reporting callback threaded through `process_video` (probing/sampling/extracting/hashing/composing/writing) that prints the current file name and stage to stdout as the pipeline runs, and verify via a captured-stdout test that each file/stage transition is printed in order for a multi-video run

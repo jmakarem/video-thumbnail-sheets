@@ -2,7 +2,9 @@
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import Callable, List, Optional
+
+ProgressCallback = Callable[[Path, str], None]
 
 from .discovery import discover_videos, sheet_output_path
 from .extract import extract_frame_or_placeholder
@@ -30,6 +32,7 @@ def process_video(
     columns: int,
     thumb_size: tuple,
     overwrite: bool = False,
+    progress_callback: Optional[ProgressCallback] = None,
 ) -> ProcessResult:
     """Run the full pipeline for a single video.
 
@@ -37,13 +40,25 @@ def process_video(
     default), the video is skipped without re-processing. Never raises: any
     failure is caught and returned as a "failed" ProcessResult so the
     caller can continue processing remaining videos.
+
+    If progress_callback is given, it is called as callback(video_path,
+    stage) at each stage transition (skipped/probing/sampling/extracting/
+    hashing/composing/writing), so a caller (e.g. the CLI) can report live
+    progress without process_video knowing how that's displayed.
     """
+
+    def report(stage: str) -> None:
+        if progress_callback is not None:
+            progress_callback(video_path, stage)
+
     out_path = sheet_output_path(source_root, video_path, dest_root)
 
     if out_path.exists() and not overwrite:
+        report("skipped")
         return ProcessResult(video_path=video_path, status="skipped", sheet_path=out_path)
 
     try:
+        report("probing")
         info = probe_video(video_path)
         if info.duration_seconds is None and info.width is None and info.height is None:
             # ffprobe found nothing at all - the file is unreadable/corrupt
@@ -56,19 +71,23 @@ def process_video(
                 "file is likely corrupt or not a readable video"
             )
 
+        report("sampling")
         cell_count = rows * columns
         duration = info.duration_seconds or 0.0
         timestamps = compute_sample_timestamps(duration, cell_count)
         show_hours = duration >= HOUR_IN_SECONDS
 
         thumbnails = []
-        for ts in timestamps:
+        for index, ts in enumerate(timestamps, start=1):
+            report(f"extracting frame {index}/{len(timestamps)}")
             frame = extract_frame_or_placeholder(video_path, ts, thumb_size)
             label = format_timestamp_label(ts, show_hours=show_hours)
             thumbnails.append(label_thumbnail(frame, label))
 
+        report("hashing")
         file_hash = hash_file(video_path)
 
+        report("composing")
         sheet = compose_sheet(
             thumbnails,
             rows,
@@ -82,6 +101,7 @@ def process_video(
             file_hash=file_hash,
         )
 
+        report("writing")
         out_path.parent.mkdir(parents=True, exist_ok=True)
         sheet.save(out_path, "JPEG", quality=90)
 
@@ -139,10 +159,13 @@ def run_pipeline(
     columns: int,
     thumb_size: tuple,
     overwrite: bool = False,
+    progress_callback: Optional[ProgressCallback] = None,
 ) -> List[ProcessResult]:
     """Process every discovered video under source_dir, continuing past
     individual failures, and return one ProcessResult per video."""
     return [
-        process_video(video, source_dir, dest_dir, rows, columns, thumb_size, overwrite)
+        process_video(
+            video, source_dir, dest_dir, rows, columns, thumb_size, overwrite, progress_callback
+        )
         for video in discover_videos(source_dir)
     ]

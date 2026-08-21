@@ -6,6 +6,13 @@ from pathlib import Path
 from .pipeline import format_summary, run_pipeline, summarize
 from .system_check import MissingDependencyError, ensure_ffmpeg_available
 
+
+def print_progress(video_path: Path, stage: str) -> None:
+    """Default progress_callback: print "<file>: <stage>" to stdout,
+    flushed immediately so it's visible right away (Windows console output
+    can otherwise appear to lag behind a long-running stage)."""
+    print(f"{video_path.name}: {stage}", flush=True)
+
 DEFAULT_ROWS = 4
 DEFAULT_COLUMNS = 4
 DEFAULT_THUMB_WIDTH = 320
@@ -106,6 +113,7 @@ def main(argv: list = None) -> int:
         columns=args.columns,
         thumb_size=(args.thumb_width, args.thumb_height),
         overwrite=args.overwrite,
+        progress_callback=print_progress,
     )
     summary = summarize(results)
     print(format_summary(summary))
