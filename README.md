@@ -3,8 +3,7 @@
 Recursively scan a directory of videos and generate a thumbnail-sheet JPEG
 for each one: a configurable grid of frames sampled evenly across the
 video's duration, each labeled with its own capture timestamp, plus a
-header showing the file name, duration, codec, dimensions, and a fast
-content hash of the source file.
+header showing the file name, duration, codec, and dimensions.
 
 The planning documents behind this project (proposal, spec, design,
 tasks) live under [`docs/openspec/`](docs/openspec/) and are the source of
@@ -31,8 +30,7 @@ python -m venv .venv
 
 This installs the `video-thumbnail-sheets` console script (and the
 `python -m video_thumbnail_sheets` module entry point) along with its
-Python dependencies: `Pillow` (image compositing) and `xxhash` (fast file
-hashing).
+Python dependency: `Pillow` (image compositing).
 
 The console script only lands on `PATH` inside an **activated** venv. Each
 new PowerShell window needs:

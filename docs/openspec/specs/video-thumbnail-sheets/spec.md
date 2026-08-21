@@ -67,11 +67,11 @@ For each video, the system SHALL extract one frame per grid cell, sampled at tim
 - **THEN** the system still produces the full requested grid, sampling as evenly as the video's duration allows rather than failing
 
 ### Requirement: Sheet includes file detail overlay
-The system SHALL render the following details as visible text on each generated sheet: source file name, run time (duration), video codec (when determinable), pixel dimensions (width x height), and a content hash of the source file.
+The system SHALL render the following details as visible text on each generated sheet: source file name, run time (duration), video codec (when determinable), and pixel dimensions (width x height).
 
 #### Scenario: All metadata available
 - **WHEN** a video's duration, codec, and dimensions can all be read successfully
-- **THEN** the sheet's text overlay shows the file name, duration, codec, dimensions, and file hash together
+- **THEN** the sheet's text overlay shows the file name, duration, codec, and dimensions together
 
 #### Scenario: Codec cannot be determined
 - **WHEN** the codec cannot be determined for a given video (e.g., an unusual or unrecognized encoding)
@@ -87,13 +87,6 @@ The system SHALL render, in a small font, the source-video timestamp at which ea
 #### Scenario: Timestamps very close together
 - **WHEN** a short video's sampled timestamps fall close together (e.g. within a few seconds of each other)
 - **THEN** each cell still shows its own accurately computed timestamp rather than a shared or rounded-together value
-
-### Requirement: File hash uses a fast non-cryptographic algorithm
-The system SHALL compute a content hash of each source video file using an algorithm chosen for speed over collision-resistance (a cryptographic hash is explicitly not required), and SHALL include the resulting hash value in the sheet's detail overlay.
-
-#### Scenario: Hash computed for a large file
-- **WHEN** a multi-gigabyte video file is processed
-- **THEN** the system computes and displays a hash value without requiring a cryptographically secure algorithm
 
 ### Requirement: Processing continues past individual file failures
 When a specific video cannot be read, probed, or decoded, the system SHALL record/report the failure for that file and SHALL continue processing the remaining discovered videos rather than aborting the entire run.

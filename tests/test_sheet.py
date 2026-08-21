@@ -70,14 +70,12 @@ def test_build_detail_lines_all_fields_present():
         codec_name="h264",
         width=1920,
         height=1080,
-        file_hash="abc123",
     )
     joined = "\n".join(lines)
     assert "movie.mp4" in joined
     assert "00:02:05" in joined
     assert "h264" in joined
     assert "1920x1080" in joined
-    assert "abc123" in joined
 
 
 def test_build_detail_lines_missing_codec_shows_placeholder():
@@ -87,7 +85,6 @@ def test_build_detail_lines_missing_codec_shows_placeholder():
         codec_name=None,
         width=640,
         height=480,
-        file_hash="deadbeef",
     )
     joined = "\n".join(lines)
     assert "unknown" in joined
@@ -101,9 +98,8 @@ def test_build_detail_lines_all_fields_missing_still_produces_lines():
         codec_name=None,
         width=None,
         height=None,
-        file_hash=None,
     )
-    assert len(lines) == 3
+    assert len(lines) == 2
     assert "movie.mp4" in lines[0]
 
 
@@ -130,7 +126,6 @@ def test_compose_sheet_dimensions_are_header_plus_grid():
         codec_name="vp9",
         video_width=1280,
         video_height=720,
-        file_hash="cafef00d",
     )
 
     grid_width = 3 * 64
@@ -152,7 +147,6 @@ def test_compose_sheet_with_missing_metadata_still_renders():
         codec_name=None,
         video_width=None,
         video_height=None,
-        file_hash="somehash",
     )
 
     assert sheet.width == 2 * 32

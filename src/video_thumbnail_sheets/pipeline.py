@@ -1,4 +1,4 @@
-"""Per-video orchestration: discover -> probe -> sample -> extract -> hash -> compose -> write."""
+"""Per-video orchestration: discover -> probe -> sample -> extract -> compose -> write."""
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,7 +8,6 @@ ProgressCallback = Callable[[Path, str], None]
 
 from .discovery import discover_videos, sheet_output_path
 from .extract import extract_frame_or_placeholder
-from .hashing import hash_file
 from .probe import ProbeError, probe_video
 from .sampling import compute_sample_timestamps
 from .sheet import compose_sheet, format_timestamp_label, label_thumbnail
@@ -43,7 +42,7 @@ def process_video(
 
     If progress_callback is given, it is called as callback(video_path,
     stage) at each stage transition (skipped/probing/sampling/extracting/
-    hashing/composing/writing), so a caller (e.g. the CLI) can report live
+    composing/writing), so a caller (e.g. the CLI) can report live
     progress without process_video knowing how that's displayed.
     """
 
@@ -84,9 +83,6 @@ def process_video(
             label = format_timestamp_label(ts, show_hours=show_hours)
             thumbnails.append(label_thumbnail(frame, label))
 
-        report("hashing")
-        file_hash = hash_file(video_path)
-
         report("composing")
         sheet = compose_sheet(
             thumbnails,
@@ -98,7 +94,6 @@ def process_video(
             codec_name=info.codec_name,
             video_width=info.width,
             video_height=info.height,
-            file_hash=file_hash,
         )
 
         report("writing")

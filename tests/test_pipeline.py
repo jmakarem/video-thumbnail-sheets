@@ -173,7 +173,6 @@ def test_process_video_reports_stages_in_order_for_successful_run(tmp_path):
     assert stages[1] == "sampling"
     assert stages[2] == "extracting frame 1/2"
     assert stages[3] == "extracting frame 2/2"
-    assert "hashing" in stages
     assert "composing" in stages
     assert stages[-1] == "writing"
     assert all(path == video for path, _ in calls)  # every call names this file

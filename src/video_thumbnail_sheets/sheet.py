@@ -29,7 +29,6 @@ def build_detail_lines(
     codec_name: Optional[str],
     width: Optional[int],
     height: Optional[int],
-    file_hash: Optional[str],
 ) -> List[str]:
     """Build the header's text lines, substituting a placeholder for any
     field that could not be determined, so the sheet still renders with
@@ -40,7 +39,6 @@ def build_detail_lines(
         f"Duration: {format_duration(duration_seconds)}   "
         f"Codec: {codec_name or UNKNOWN_PLACEHOLDER}   "
         f"Dimensions: {dimensions}",
-        f"Hash: {file_hash or UNKNOWN_PLACEHOLDER}",
     ]
 
 
@@ -150,12 +148,11 @@ def compose_sheet(
     codec_name: Optional[str],
     video_width: Optional[int],
     video_height: Optional[int],
-    file_hash: Optional[str],
 ) -> Image.Image:
     """Compose the full thumbnail sheet: detail header on top, grid below."""
     grid = compose_grid(thumbnails, rows, columns, thumb_size)
     lines = build_detail_lines(
-        file_name, duration_seconds, codec_name, video_width, video_height, file_hash
+        file_name, duration_seconds, codec_name, video_width, video_height
     )
     header = render_header(grid.width, lines)
 

@@ -7,7 +7,6 @@ See `proposal.md` - Why. This is a new, standalone Python CLI project (no existi
 **Goals:**
 - Pick a frame-extraction/probing approach that works across the wide range of consumer video containers/codecs without a custom decoder.
 - Pick an image-compositing approach that can lay out a grid and draw a readable text header/footer without a heavy GUI/graphics stack.
-- Keep the file-hash step fast even on large video files (multi-GB), per the spec's explicit "no need to be collision-free" allowance.
 - Define a project layout and packaging approach that's easy to run and easy to hand off (README, requirements, single entry point).
 
 **Non-Goals:**
@@ -34,21 +33,15 @@ See `proposal.md` - Why. This is a new, standalone Python CLI project (no existi
 
 **Alternatives considered:** OpenCV could also composite images and draw text, but Pillow's font/text rendering is noticeably better-looking and simpler to use for a readable metadata header than OpenCV's `cv2.putText`. Since FFmpeg (not OpenCV) is already doing the video decoding, adding OpenCV only for compositing would be an extra dependency for no real gain.
 
-**Per-thumbnail timestamp labels:** each grid cell is stamped with the capture timestamp already computed during sampling (Decision 4), rendered at a noticeably smaller font size than the sheet's main detail header so it reads as a per-cell caption rather than competing with it. Labels are drawn at a fixed corner of each cell (e.g. bottom-left) over a thin semi-transparent background strip, so the text stays legible against bright or busy video frames without obscuring most of the thumbnail. Format is `MM:SS`, switching to `HH:MM:SS` only when the video's duration is an hour or longer, keeping the label short at small thumbnail sizes.
+**Per-thumbnail timestamp labels:** each grid cell is stamped with the capture timestamp already computed during sampling (Decision 3), rendered at a noticeably smaller font size than the sheet's main detail header so it reads as a per-cell caption rather than competing with it. Labels are drawn at a fixed corner of each cell (e.g. bottom-left) over a thin semi-transparent background strip, so the text stays legible against bright or busy video frames without obscuring most of the thumbnail. Format is `MM:SS`, switching to `HH:MM:SS` only when the video's duration is an hour or longer, keeping the label short at small thumbnail sizes.
 
-### Decision 3: Use xxHash for the file hash
-
-**Why:** The spec explicitly asks for a fast algorithm and explicitly waives collision resistance. `xxhash` (via the `xxhash` PyPI package, a binding to the open-source xxHash C library) is significantly faster than MD5/SHA-family hashes at scale, which matters when hashing multi-gigabyte video files across a whole library.
-
-**Alternatives considered:** `hashlib`'s built-in `blake2b` (fast, no extra dependency, cryptographic-grade but usable non-cryptographically) is a reasonable fallback if avoiding a third-party hashing dependency is preferred; it's slower than xxHash but still faster than MD5/SHA-1/SHA-256 in most builds. Document both; default to `xxhash` for speed, allow falling back to `blake2b` if the dependency is undesirable.
-
-### Decision 4: Sample frames by fixed timestamp offsets computed from duration and cell count
+### Decision 3: Sample frames by fixed timestamp offsets computed from duration and cell count
 
 **Why:** `rows x columns` gives a fixed cell count `N`. Timestamps are computed as `N` evenly-spaced points across `[start_margin, duration - end_margin]`, where a small margin (e.g., a few percent of duration, capped at a couple of seconds) avoids frequently-black leading/trailing frames. This is simple, deterministic, and matches the spec's "evenly spread across duration" requirement without any content analysis.
 
 **Alternatives considered:** Scene-detection-based sampling (picking "interesting" frames) was considered and rejected as out of scope (Non-Goals) - it adds real complexity and a slower per-video pass for a feature that wasn't requested.
 
-### Decision 5: Project layout and packaging
+### Decision 4: Project layout and packaging
 
 A single pip-installable package under `C:\Save Zone\projects\video-thumbnail-sheets`:
 ```
@@ -64,7 +57,6 @@ video-thumbnail-sheets/
       probe.py           # ffprobe wrapper (duration/codec/dimensions)
       sampling.py         # timestamp computation
       extract.py          # ffmpeg frame extraction
-      hashing.py           # fast file hash
       sheet.py              # Pillow grid + text overlay compositing
       pipeline.py            # per-file orchestration + error handling
   tests/
@@ -72,11 +64,11 @@ video-thumbnail-sheets/
 ```
 A console-script entry point (`video-thumbnail-sheets` command, or `python -m video_thumbnail_sheets`) takes `--source`, `--destination`, `--rows`, `--columns`, `--thumb-width`, `--thumb-height`, and an overwrite-policy flag, per the spec's configurability requirements.
 
-**Why a `src/` package layout with clear module boundaries:** each spec requirement (discovery/mirroring, probing, sampling, extraction, hashing, compositing) maps to one module, so the failure-isolation requirement ("processing continues past individual file failures") is straightforward to implement as a per-file try/except in `pipeline.py` around calls into otherwise-independent modules.
+**Why a `src/` package layout with clear module boundaries:** each spec requirement (discovery/mirroring, probing, sampling, extraction, compositing) maps to one module, so the failure-isolation requirement ("processing continues past individual file failures") is straightforward to implement as a per-file try/except in `pipeline.py` around calls into otherwise-independent modules.
 
-### Decision 6: Report progress via a simple stage-reporting callback, not a logging framework or progress-bar library
+### Decision 5: Report progress via a simple stage-reporting callback, not a logging framework or progress-bar library
 
-**Why:** `process_video` already moves through a fixed, known sequence of stages (probing, sampling, extracting, hashing, composing, writing). Threading an optional callback parameter through it - invoked with `(video_path, stage)` at each transition - lets `cli.py` print `"<file>: <stage>"` to stdout (flushed immediately, since Windows console output can otherwise buffer and appear to lag) without changing the pipeline's return values or error handling.
+**Why:** `process_video` already moves through a fixed, known sequence of stages (probing, sampling, extracting, composing, writing). Threading an optional callback parameter through it - invoked with `(video_path, stage)` at each transition - lets `cli.py` print `"<file>: <stage>"` to stdout (flushed immediately, since Windows console output can otherwise buffer and appear to lag) without changing the pipeline's return values or error handling.
 
 **Alternatives considered:**
 - **Python's `logging` module**: would work but adds configuration (handlers, formatters, log levels) this single-purpose CLI doesn't need - the pipeline already fully isolates and reports failures via `ProcessResult`/`RunSummary` (Decision from `pipeline.py`'s design), so progress output is a separate, simpler concern: just "what's happening right now."
