@@ -35,7 +35,7 @@
 ## 7. Per-file pipeline and run summary
 
 - [x] 7.1 Implement per-video orchestration (discover -> probe -> sample -> extract -> hash -> compose -> write) wrapped in per-file error handling and verify one corrupted file among several valid ones does not stop the run
-- [ ] 7.2 Implement the existing-output-file policy (documented overwrite/skip behavior) and verify a second run against the same source/destination pair follows the documented behavior consistently
+- [x] 7.2 Implement the existing-output-file policy (documented overwrite/skip behavior) and verify a second run against the same source/destination pair follows the documented behavior consistently
 - [ ] 7.3 Implement a final run summary (counts of written/skipped/failed files, with failure reasons) printed at the end of a run, and verify it accurately reflects a run containing a mix of successes and failures
 
 ## 8. CLI and configuration

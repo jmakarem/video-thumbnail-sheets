@@ -17,7 +17,7 @@ HOUR_IN_SECONDS = 3600
 @dataclass
 class ProcessResult:
     video_path: Path
-    status: str  # "written" | "failed"
+    status: str  # "written" | "skipped" | "failed"
     sheet_path: Optional[Path] = None
     error: Optional[str] = None
 
@@ -29,13 +29,20 @@ def process_video(
     rows: int,
     columns: int,
     thumb_size: tuple,
+    overwrite: bool = False,
 ) -> ProcessResult:
     """Run the full pipeline for a single video.
 
-    Never raises: any failure is caught and returned as a "failed"
-    ProcessResult so the caller can continue processing remaining videos.
+    If the destination sheet already exists and overwrite is False (the
+    default), the video is skipped without re-processing. Never raises: any
+    failure is caught and returned as a "failed" ProcessResult so the
+    caller can continue processing remaining videos.
     """
     out_path = sheet_output_path(source_root, video_path, dest_root)
+
+    if out_path.exists() and not overwrite:
+        return ProcessResult(video_path=video_path, status="skipped", sheet_path=out_path)
+
     try:
         info = probe_video(video_path)
         if info.duration_seconds is None and info.width is None and info.height is None:
@@ -93,10 +100,11 @@ def run_pipeline(
     rows: int,
     columns: int,
     thumb_size: tuple,
+    overwrite: bool = False,
 ) -> List[ProcessResult]:
     """Process every discovered video under source_dir, continuing past
     individual failures, and return one ProcessResult per video."""
     return [
-        process_video(video, source_dir, dest_dir, rows, columns, thumb_size)
+        process_video(video, source_dir, dest_dir, rows, columns, thumb_size, overwrite)
         for video in discover_videos(source_dir)
     ]

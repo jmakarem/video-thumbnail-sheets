@@ -58,3 +58,50 @@ def test_run_pipeline_continues_past_one_failure_among_several(tmp_path):
     assert failed[0].video_path.name == "empty.mp4"
     for r in written:
         assert r.sheet_path.exists()
+
+
+@requires_ffmpeg
+def test_second_run_skips_existing_sheet_by_default(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    video = make_test_video(source / "movie.mp4", duration=1.5, width=160, height=120)
+
+    first = process_video(video, source, dest, rows=1, columns=2, thumb_size=(80, 60))
+    assert first.status == "written"
+    first_mtime = first.sheet_path.stat().st_mtime
+
+    second = process_video(video, source, dest, rows=1, columns=2, thumb_size=(80, 60))
+
+    assert second.status == "skipped"
+    assert second.sheet_path.stat().st_mtime == first_mtime  # not rewritten
+
+
+@requires_ffmpeg
+def test_overwrite_true_regenerates_existing_sheet(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    video = make_test_video(source / "movie.mp4", duration=1.5, width=160, height=120)
+
+    first = process_video(video, source, dest, rows=1, columns=2, thumb_size=(80, 60))
+    assert first.status == "written"
+
+    second = process_video(
+        video, source, dest, rows=1, columns=2, thumb_size=(80, 60), overwrite=True
+    )
+
+    assert second.status == "written"
+    assert second.sheet_path.exists()
+
+
+@requires_ffmpeg
+def test_run_pipeline_reports_consistent_status_on_rerun(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    for i in range(3):
+        make_test_video(source / f"video_{i}.mp4", duration=1.0, width=160, height=120)
+
+    first_results = run_pipeline(source, dest, rows=1, columns=2, thumb_size=(80, 60))
+    assert all(r.status == "written" for r in first_results)
+
+    second_results = run_pipeline(source, dest, rows=1, columns=2, thumb_size=(80, 60))
+    assert all(r.status == "skipped" for r in second_results)
