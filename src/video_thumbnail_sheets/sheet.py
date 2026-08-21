@@ -1,9 +1,70 @@
 """Grid compositing and text overlay for thumbnail sheets, via Pillow."""
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 Size = Tuple[int, int]
+
+HEADER_BG = (20, 20, 20)
+HEADER_FG = (230, 230, 230)
+HEADER_PADDING = 8
+HEADER_LINE_SPACING = 4
+
+UNKNOWN_PLACEHOLDER = "unknown"
+
+
+def format_duration(seconds: Optional[float]) -> str:
+    """Format a duration in seconds as HH:MM:SS, or a placeholder if unknown."""
+    if seconds is None:
+        return UNKNOWN_PLACEHOLDER
+    total = int(round(seconds))
+    hours, remainder = divmod(total, 3600)
+    minutes, secs = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+
+def build_detail_lines(
+    file_name: str,
+    duration_seconds: Optional[float],
+    codec_name: Optional[str],
+    width: Optional[int],
+    height: Optional[int],
+    file_hash: Optional[str],
+) -> List[str]:
+    """Build the header's text lines, substituting a placeholder for any
+    field that could not be determined, so the sheet still renders with
+    partial metadata rather than failing."""
+    dimensions = f"{width}x{height}" if width and height else UNKNOWN_PLACEHOLDER
+    return [
+        f"File: {file_name}",
+        f"Duration: {format_duration(duration_seconds)}   "
+        f"Codec: {codec_name or UNKNOWN_PLACEHOLDER}   "
+        f"Dimensions: {dimensions}",
+        f"Hash: {file_hash or UNKNOWN_PLACEHOLDER}",
+    ]
+
+
+def _load_font(size: int) -> ImageFont.ImageFont:
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        # Older Pillow versions' load_default() takes no arguments.
+        return ImageFont.load_default()
+
+
+def render_header(width: int, lines: List[str], font_size: int = 16) -> Image.Image:
+    """Render the sheet's file-detail text block as a standalone strip image."""
+    font = _load_font(font_size)
+    line_height = font_size + HEADER_LINE_SPACING
+    header_height = HEADER_PADDING * 2 + line_height * len(lines)
+
+    header = Image.new("RGB", (width, header_height), color=HEADER_BG)
+    draw = ImageDraw.Draw(header)
+    for i, line in enumerate(lines):
+        y = HEADER_PADDING + i * line_height
+        draw.text((HEADER_PADDING, y), line, fill=HEADER_FG, font=font)
+
+    return header
 
 
 def compose_grid(
@@ -31,3 +92,28 @@ def compose_grid(
         grid.paste(thumb, (col * thumb_w, row * thumb_h))
 
     return grid
+
+
+def compose_sheet(
+    thumbnails: List[Image.Image],
+    rows: int,
+    columns: int,
+    thumb_size: Size,
+    file_name: str,
+    duration_seconds: Optional[float],
+    codec_name: Optional[str],
+    video_width: Optional[int],
+    video_height: Optional[int],
+    file_hash: Optional[str],
+) -> Image.Image:
+    """Compose the full thumbnail sheet: detail header on top, grid below."""
+    grid = compose_grid(thumbnails, rows, columns, thumb_size)
+    lines = build_detail_lines(
+        file_name, duration_seconds, codec_name, video_width, video_height, file_hash
+    )
+    header = render_header(grid.width, lines)
+
+    sheet = Image.new("RGB", (grid.width, header.height + grid.height), color=HEADER_BG)
+    sheet.paste(header, (0, 0))
+    sheet.paste(grid, (0, header.height))
+    return sheet
