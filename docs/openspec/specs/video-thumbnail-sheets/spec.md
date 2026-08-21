@@ -2,7 +2,7 @@
 
 Lets someone point the tool at a folder of video files and get back one contact-sheet image per video - a configurable grid of sampled frames plus key file details - without opening each video individually.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Source and destination directories are configurable
 The system SHALL accept a source directory and a destination directory as run-time inputs (e.g., command-line arguments), and SHALL NOT hard-code either path.
