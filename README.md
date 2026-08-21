@@ -34,6 +34,18 @@ This installs the `video-thumbnail-sheets` console script (and the
 Python dependencies: `Pillow` (image compositing) and `xxhash` (fast file
 hashing).
 
+The console script only lands on `PATH` inside an **activated** venv. Each
+new PowerShell window needs:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+(the prompt changes to `(.venv) PS ...` once it's active). Without
+activating, either run the script by its full path
+(`.\.venv\Scripts\video-thumbnail-sheets.exe ...`) or use
+`.\.venv\Scripts\python.exe -m video_thumbnail_sheets ...` instead.
+
 ## Usage
 
 ```powershell
