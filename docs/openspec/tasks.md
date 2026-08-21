@@ -2,7 +2,7 @@
 
 - [x] 1.1 Create the project directory at `C:\Save Zone\projects\video-thumbnail-sheets` with the `src/video_thumbnail_sheets/` package layout from design.md, and verify `python -m video_thumbnail_sheets --help` runs (even as a stub) without import errors
 - [x] 1.2 Add `pyproject.toml`/`requirements.txt` listing dependencies (an FFmpeg wrapper or plain `subprocess` usage, `Pillow`, `xxhash`) and verify `pip install -e .` (or `pip install -r requirements.txt`) succeeds in a clean virtual environment
-- [ ] 1.3 Add a startup check for `ffmpeg`/`ffprobe` on `PATH` and verify it prints a clear, actionable error (with install guidance) when FFmpeg is missing, instead of failing deep in the pipeline
+- [x] 1.3 Add a startup check for `ffmpeg`/`ffprobe` on `PATH` and verify it prints a clear, actionable error (with install guidance) when FFmpeg is missing, instead of failing deep in the pipeline
 
 ## 2. Video discovery and destination mirroring
 
