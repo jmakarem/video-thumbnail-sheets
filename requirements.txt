@@ -1,0 +1,2 @@
+Pillow>=10.0
+xxhash>=3.4
