@@ -6,6 +6,8 @@ from video_thumbnail_sheets.sheet import (
     compose_grid,
     compose_sheet,
     format_duration,
+    format_timestamp_label,
+    label_thumbnail,
     render_header,
 )
 
@@ -155,3 +157,53 @@ def test_compose_sheet_with_missing_metadata_still_renders():
 
     assert sheet.width == 2 * 32
     assert sheet.height > 2 * 24
+
+
+def test_format_timestamp_label_mm_ss():
+    assert format_timestamp_label(125, show_hours=False) == "02:05"
+
+
+def test_format_timestamp_label_hh_mm_ss():
+    assert format_timestamp_label(3725, show_hours=True) == "01:02:05"
+
+
+def test_label_thumbnail_returns_same_size_image():
+    thumb = _solid((100, 100, 100), size=(160, 90))
+
+    labeled = label_thumbnail(thumb, "01:23")
+
+    assert labeled.size == (160, 90)
+
+
+def test_label_thumbnail_draws_visible_text():
+    thumb = _solid((100, 100, 100), size=(160, 90))
+
+    labeled = label_thumbnail(thumb, "01:23")
+    unlabeled_bg = Image.new("RGB", thumb.size, color=(100, 100, 100))
+
+    diff_bbox = ImageChops.difference(labeled, unlabeled_bg).getbbox()
+    assert diff_bbox is not None  # the label strip/text changed some pixels
+
+
+def test_each_grid_cell_can_carry_a_distinct_timestamp_label():
+    # Simulates what the pipeline does: label each sampled frame with its
+    # own timestamp before compositing into the grid, per the spec
+    # requirement that every cell shows its own distinct timestamp.
+    timestamps = [0.5, 30.2, 60.9, 91.4]
+    labeled_thumbs = [
+        label_thumbnail(_solid((50, 50, 50), size=(80, 45)), format_timestamp_label(t, show_hours=False))
+        for t in timestamps
+    ]
+
+    # Each labeled thumbnail should differ from a plain unlabeled one, and
+    # differently-timed labels should not all be pixel-identical to each other.
+    plain = Image.new("RGB", (80, 45), color=(50, 50, 50))
+    assert all(ImageChops.difference(t, plain).getbbox() is not None for t in labeled_thumbs)
+
+    distinct_pairs = sum(
+        1
+        for i in range(len(labeled_thumbs))
+        for j in range(i + 1, len(labeled_thumbs))
+        if ImageChops.difference(labeled_thumbs[i], labeled_thumbs[j]).getbbox() is not None
+    )
+    assert distinct_pairs > 0

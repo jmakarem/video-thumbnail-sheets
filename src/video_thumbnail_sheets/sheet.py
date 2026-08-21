@@ -94,6 +94,52 @@ def compose_grid(
     return grid
 
 
+LABEL_FONT_SIZE = 11
+LABEL_PADDING = 3
+LABEL_BG = (0, 0, 0, 160)  # semi-transparent black strip
+LABEL_FG = (255, 255, 255)
+
+
+def format_timestamp_label(seconds: float, show_hours: bool) -> str:
+    """Format a per-thumbnail capture timestamp as MM:SS, or HH:MM:SS when
+    show_hours is True (used when the source video's duration is >= 1 hour)."""
+    total = int(round(seconds))
+    hours, remainder = divmod(total, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if show_hours:
+        return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return f"{minutes:02d}:{secs:02d}"
+
+
+def label_thumbnail(thumbnail: Image.Image, label_text: str) -> Image.Image:
+    """Return a copy of thumbnail with a small timestamp label drawn in the
+    bottom-left corner, over a thin semi-transparent strip for legibility."""
+    font_size = min(LABEL_FONT_SIZE, max(8, thumbnail.height // 10))
+    font = _load_font(font_size)
+
+    labeled = thumbnail.convert("RGB").copy()
+    overlay = Image.new("RGBA", labeled.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    bbox = draw.textbbox((0, 0), label_text, font=font)
+    text_w, text_h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    strip_height = text_h + LABEL_PADDING * 2
+    strip_width = min(labeled.width, text_w + LABEL_PADDING * 2)
+
+    strip_top = labeled.height - strip_height
+    draw.rectangle(
+        [0, strip_top, strip_width, labeled.height], fill=LABEL_BG
+    )
+    draw.text(
+        (LABEL_PADDING, strip_top + LABEL_PADDING),
+        label_text,
+        fill=LABEL_FG,
+        font=font,
+    )
+
+    return Image.alpha_composite(labeled.convert("RGBA"), overlay).convert("RGB")
+
+
 def compose_sheet(
     thumbnails: List[Image.Image],
     rows: int,
