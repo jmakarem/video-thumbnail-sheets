@@ -29,7 +29,7 @@
 
 - [x] 6.1 Implement grid compositing of the sampled thumbnails at the configured rows/columns/thumbnail size using Pillow, and verify the output image dimensions match the configured grid exactly
 - [x] 6.2 Implement the text detail overlay (file name, duration, codec, dimensions, hash) and verify all fields render and remain legible at the default thumbnail size
-- [ ] 6.3 Verify graceful rendering when a field is unavailable (e.g., codec unknown) by checking the overlay shows a placeholder instead of crashing or leaving a blank gap
+- [x] 6.3 Verify graceful rendering when a field is unavailable (e.g., codec unknown) by checking the overlay shows a placeholder instead of crashing or leaving a blank gap
 - [ ] 6.4 Implement per-thumbnail timestamp label rendering (small font, `MM:SS`/`HH:MM:SS`, positioned per cell) using the timestamp computed during sampling (task 4.1), and verify each rendered cell's label matches its sampled timestamp in a test sheet
 
 ## 7. Per-file pipeline and run summary
