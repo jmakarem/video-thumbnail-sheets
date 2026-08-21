@@ -23,7 +23,7 @@
 
 ## 5. Fast file hashing
 
-- [ ] 5.1 Implement streaming file hashing (constant memory regardless of file size) using the chosen fast algorithm, and verify output is deterministic and correct memory usage stays bounded on a large test file
+- [x] 5.1 Implement streaming file hashing (constant memory regardless of file size) using the chosen fast algorithm, and verify output is deterministic and correct memory usage stays bounded on a large test file
 
 ## 6. Sheet composition
 
