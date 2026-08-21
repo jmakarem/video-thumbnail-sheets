@@ -45,5 +45,5 @@
 
 ## 9. Documentation and end-to-end verification
 
-- [ ] 9.1 Write the project README covering installation (including the FFmpeg system prerequisite), usage examples, CLI options and defaults, and output naming/mirroring behavior
+- [x] 9.1 Write the project README covering installation (including the FFmpeg system prerequisite), usage examples, CLI options and defaults, and output naming/mirroring behavior
 - [ ] 9.2 Run the tool end-to-end against a sample directory tree with several real video files and verify the output tree mirrors the source structure with correctly named, correctly composed sheets
