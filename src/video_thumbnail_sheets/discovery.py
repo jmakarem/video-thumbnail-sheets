@@ -36,3 +36,14 @@ def mirrored_destination_dir(source_root: Path, video_path: Path, dest_root: Pat
     """
     relative_dir = video_path.parent.resolve().relative_to(source_root.resolve())
     return dest_root / relative_dir
+
+
+def sheet_output_path(source_root: Path, video_path: Path, dest_root: Path) -> Path:
+    """Compute the full destination sheet path for a source video.
+
+    Only the video's last extension is stripped before appending
+    "-thumbs.jpg", and the mirrored destination directory (see
+    mirrored_destination_dir) is used as the parent.
+    """
+    dest_dir = mirrored_destination_dir(source_root, video_path, dest_root)
+    return dest_dir / f"{video_path.stem}-thumbs.jpg"
