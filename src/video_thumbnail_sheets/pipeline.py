@@ -94,6 +94,44 @@ def process_video(
         )
 
 
+@dataclass
+class RunSummary:
+    results: List[ProcessResult]
+
+    @property
+    def written(self) -> List[ProcessResult]:
+        return [r for r in self.results if r.status == "written"]
+
+    @property
+    def skipped(self) -> List[ProcessResult]:
+        return [r for r in self.results if r.status == "skipped"]
+
+    @property
+    def failed(self) -> List[ProcessResult]:
+        return [r for r in self.results if r.status == "failed"]
+
+
+def summarize(results: List[ProcessResult]) -> RunSummary:
+    return RunSummary(results=results)
+
+
+def format_summary(summary: RunSummary) -> str:
+    """Render a human-readable end-of-run summary with counts and, for any
+    failures, the file name and reason."""
+    lines = [
+        "Run summary:",
+        f"  written: {len(summary.written)}",
+        f"  skipped (already existed): {len(summary.skipped)}",
+        f"  failed: {len(summary.failed)}",
+    ]
+    if summary.failed:
+        lines.append("Failures:")
+        for result in summary.failed:
+            reason = (result.error or "unknown error").splitlines()[0]
+            lines.append(f"  - {result.video_path.name}: {reason}")
+    return "\n".join(lines)
+
+
 def run_pipeline(
     source_dir: Path,
     dest_dir: Path,

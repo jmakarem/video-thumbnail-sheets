@@ -1,6 +1,11 @@
 from conftest import make_test_video, requires_ffmpeg
 
-from video_thumbnail_sheets.pipeline import process_video, run_pipeline
+from video_thumbnail_sheets.pipeline import (
+    format_summary,
+    process_video,
+    run_pipeline,
+    summarize,
+)
 
 
 @requires_ffmpeg
@@ -105,3 +110,41 @@ def test_run_pipeline_reports_consistent_status_on_rerun(tmp_path):
 
     second_results = run_pipeline(source, dest, rows=1, columns=2, thumb_size=(80, 60))
     assert all(r.status == "skipped" for r in second_results)
+
+
+@requires_ffmpeg
+def test_summary_reflects_mixed_run_accurately(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    make_test_video(source / "good_a.mp4", duration=1.0, width=160, height=120)
+    make_test_video(source / "good_b.mp4", duration=1.0, width=160, height=120)
+    (source / "broken.mp4").write_bytes(b"")
+
+    results = run_pipeline(source, dest, rows=1, columns=2, thumb_size=(80, 60))
+    summary = summarize(results)
+
+    assert len(summary.written) == 2
+    assert len(summary.skipped) == 0
+    assert len(summary.failed) == 1
+
+    text = format_summary(summary)
+    assert "written: 2" in text
+    assert "skipped (already existed): 0" in text
+    assert "failed: 1" in text
+    assert "broken.mp4" in text  # failure reason names the file
+
+
+@requires_ffmpeg
+def test_summary_after_second_run_shows_skips(tmp_path):
+    source = tmp_path / "source"
+    dest = tmp_path / "dest"
+    make_test_video(source / "video.mp4", duration=1.0, width=160, height=120)
+
+    run_pipeline(source, dest, rows=1, columns=2, thumb_size=(80, 60))
+    second_results = run_pipeline(source, dest, rows=1, columns=2, thumb_size=(80, 60))
+    summary = summarize(second_results)
+
+    text = format_summary(summary)
+    assert "written: 0" in text
+    assert "skipped (already existed): 1" in text
+    assert "failed: 0" in text
