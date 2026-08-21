@@ -7,7 +7,7 @@
 ## 2. Video discovery and destination mirroring
 
 - [x] 2.1 Implement recursive source-directory scanning filtered to known video extensions and verify with a unit test using a nested temp directory containing a mix of video and non-video files
-- [ ] 2.2 Implement destination-path mirroring (relative path from source root re-created under destination root, creating intermediate directories as needed) and verify with a unit test asserting the correct destination path for a deeply nested source file
+- [x] 2.2 Implement destination-path mirroring (relative path from source root re-created under destination root, creating intermediate directories as needed) and verify with a unit test asserting the correct destination path for a deeply nested source file
 - [ ] 2.3 Implement the `<stem>-thumbs.jpg` output naming rule (last extension only stripped) and verify with unit tests covering single-dot and multi-dot filenames
 
 ## 3. Media probing

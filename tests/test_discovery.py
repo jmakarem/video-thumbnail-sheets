@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from video_thumbnail_sheets.discovery import discover_videos
+from video_thumbnail_sheets.discovery import discover_videos, mirrored_destination_dir
 
 
 def _touch(path: Path) -> None:
@@ -33,3 +33,25 @@ def test_ignores_non_video_files(tmp_path):
 
 def test_empty_source_directory_yields_nothing(tmp_path):
     assert list(discover_videos(tmp_path)) == []
+
+
+def test_mirrored_destination_dir_deeply_nested(tmp_path):
+    source_root = tmp_path / "source"
+    dest_root = tmp_path / "dest"
+    video_path = source_root / "Shows" / "Season 1" / "episode.mp4"
+    _touch(video_path)
+
+    result = mirrored_destination_dir(source_root, video_path, dest_root)
+
+    assert result == dest_root / "Shows" / "Season 1"
+
+
+def test_mirrored_destination_dir_top_level_file(tmp_path):
+    source_root = tmp_path / "source"
+    dest_root = tmp_path / "dest"
+    video_path = source_root / "top.mp4"
+    _touch(video_path)
+
+    result = mirrored_destination_dir(source_root, video_path, dest_root)
+
+    assert result == dest_root
