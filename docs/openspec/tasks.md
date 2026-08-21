@@ -17,7 +17,7 @@
 
 ## 4. Frame sampling and extraction
 
-- [ ] 4.1 Implement timestamp computation for N evenly-spaced sample points across a video's duration, with a small start/end margin, and verify with unit tests for various duration/cell-count combinations, including short videos
+- [x] 4.1 Implement timestamp computation for N evenly-spaced sample points across a video's duration, with a small start/end margin, and verify with unit tests for various duration/cell-count combinations, including short videos
 - [ ] 4.2 Implement single-frame extraction at a given timestamp via FFmpeg and verify it returns a decodable image for a real sample video
 - [ ] 4.3 Handle extraction failures for an individual timestamp/file gracefully (e.g., substitute a blank/placeholder cell) and verify the sheet still completes when one frame in the grid fails
 
