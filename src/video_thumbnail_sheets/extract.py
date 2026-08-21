@@ -50,3 +50,19 @@ def extract_frame(video_path: Path, timestamp_seconds: float) -> Image.Image:
         ) from exc
 
     return image
+
+
+def extract_frame_or_placeholder(
+    video_path: Path, timestamp_seconds: float, size: tuple
+) -> Image.Image:
+    """Like extract_frame, but never raises.
+
+    Returns a solid-color placeholder image at the requested size if the
+    real frame cannot be extracted, so one failed cell does not prevent the
+    rest of a thumbnail sheet from being composed.
+    """
+    try:
+        image = extract_frame(video_path, timestamp_seconds)
+        return image.resize(size) if image.size != size else image
+    except FrameExtractionError:
+        return Image.new("RGB", size, color=(60, 60, 60))
